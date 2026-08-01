@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Space Rangers 1 - редактор сохранений v1.7.2</title>
+<style>
+:root{
+ color-scheme:dark;--bg:#0e1521;--panel:#1b2636;--panel2:#24334a;--line:#41516b;
+ --text:#f4f7fb;--muted:#aeb9ca;--blue:#2e73b9;--blue2:#438ed9;--ok:#6ee7b7;
+ --bad:#fca5a5;--warn:#fde68a;--purple:#c4b5fd
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Segoe UI,Arial,sans-serif;background:radial-gradient(circle at top,#263851 0,var(--bg) 45%);color:var(--text)}
+.wrap{max-width:1460px;margin:0 auto;padding:28px 18px 56px}
+h1{margin:0 0 7px;font-size:30px}.lead{margin:0 0 20px;color:var(--muted);line-height:1.5}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(27,38,54,.96);box-shadow:0 12px 34px rgba(0,0,0,.23)}
+button,.file-button{appearance:none;border:1px solid #5688c9;border-radius:9px;background:var(--blue);color:#fff;padding:10px 15px;font:inherit;font-weight:650;cursor:pointer}
+button:hover,.file-button:hover{background:var(--blue2)}button.secondary{background:#35445b;border-color:#596c89}button.secondary:hover{background:#425570}
+button.danger{background:#7b3541;border-color:#aa4d5b}button.danger:hover{background:#94404e}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=file]{display:none}.filename{color:var(--muted);overflow-wrap:anywhere}
+.status{margin-top:14px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(15,23,42,.8);color:var(--muted);line-height:1.45}
+.status.ok{color:var(--ok);border-color:#286b58}.status.bad{color:var(--bad);border-color:#7f3940}.status.warn{color:var(--warn);border-color:#806625}
+.summary{margin-top:14px;font-weight:700;color:#dbeafe;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}.wide{grid-column:1/-1}
+.card{border:1px solid var(--line);border-radius:14px;background:rgba(27,38,54,.96);padding:16px;box-shadow:0 10px 28px rgba(0,0,0,.18)}
+.card h2{margin:0 0 13px;font-size:20px}.card h3{margin:17px 0 10px;padding-top:14px;border-top:1px solid var(--line);font-size:17px}
+.card h3:first-child{border-top:0;padding-top:0;margin-top:0}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:13px;align-items:start}
+.slot,.item{min-width:0;border:1px solid #44546d;border-radius:12px;padding:13px;background:rgba(19,28,42,.7);overflow:hidden}
+.slot h3{border:0;padding:0;margin:0 0 8px;font-size:17px}
+.item{margin:12px 0}.item-title{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:9px}.item-title strong{font-size:16px}
+.badge{display:inline-block;padding:3px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--muted)}
+.badge.art{color:var(--purple);border-color:#6e5ca0}.present{color:var(--ok);line-height:1.45}.empty{color:var(--warn);margin-bottom:9px}
+.field{display:grid;grid-template-columns:minmax(210px,1fr) minmax(135px,180px);gap:12px;align-items:center;margin:9px 0}
+.field label{line-height:1.25}.field small{display:block;color:var(--muted);margin-top:3px}
+.field input,.field select{width:100%;border-radius:8px;border:1px solid #53617a;background:#111827;color:var(--text);padding:8px 9px;font:inherit}
+.inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;min-width:0}.inline-actions button{flex:1 1 160px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}.slot>button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.facts{color:var(--muted);line-height:1.6;white-space:pre-line}
+.info{margin:9px 0 12px;padding:10px 12px;border-left:3px solid #5c8fd0;border-radius:7px;background:rgba(20,38,62,.72);color:#d8e7f8;line-height:1.45}
+.art-info{border-left-color:#8b75c9;background:rgba(51,38,82,.42)}
+.modifier-preview{margin:10px 0;padding:9px 11px;border-radius:8px;background:rgba(16,28,45,.75);border:1px solid #3e536f;color:#c9d9ed;line-height:1.45;white-space:pre-line}.modifier-preview.negative{border-color:#8a4650;color:#fecaca}.locked-note{margin:10px 0;color:var(--warn);line-height:1.45}
+.warning{margin-top:14px;padding:12px 14px;border:1px solid #806625;border-radius:10px;background:rgba(92,64,12,.27);color:var(--warn);line-height:1.5}
+.nested{margin-top:13px;padding-top:12px;border-top:1px dashed #596983}.nested-title{font-weight:700;color:#d8ccff;margin-bottom:8px}
+[hidden]{display:none!important}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.field{grid-template-columns:1fr minmax(125px,175px)}}
+@media(max-width:540px){.field{grid-template-columns:1fr}.field input,.field select{max-width:none}.slots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Space Rangers 1 - редактор сохранений v1.7.2</h1>
+<p class="lead">Редактирует корабль по слотам, оружие, трюм и устанавливаемые артефакты. Версия 1.7.2 безопасно выбирает базовые характеристики оборудования и не создаёт специальные артефакты трюма без родной записи из игры.</p>
+<div class="toolbar">
+<label class="file-button" for="fileInput">Открыть .sav</label>
+<input id="fileInput" type="file" accept=".sav,application/octet-stream">
+<button id="downloadButton" disabled>Скачать изменённый .sav</button>
+<button id="normalizeButton" class="secondary" disabled>Убрать отрицательные модификации</button>
+<span id="fileName" class="filename">Файл не открыт</span>
+</div>
+<div id="status" class="status">Редактор готов. Выберите оригинальный файл сохранения.</div>
+<div id="summary" class="summary"></div>
+
+<div id="editor" class="grid" hidden>
+<section class="card"><h2>Персонаж и прогресс</h2><div id="characterFields"></div><div id="characterFacts" class="facts"></div></section>
+<section class="card"><h2>Системы корабля</h2><div id="systemSlots" class="slots"></div></section>
+<section class="card wide"><h2>Оружейные слоты</h2><div id="weaponSlots" class="slots"></div></section>
+<section class="card wide"><h2>Артефакты</h2><div id="artifactSlots" class="slots"></div></section>
+<section class="card wide"><h2>Предметы в трюме</h2><div id="cargoFields"></div><div id="cargoEmpty" class="facts"></div></section>
+<section class="card"><h2>Технические сведения</h2><div id="technicalFacts" class="facts"></div></section>
+<section class="card"><h2>Безопасность</h2><div class="warning">Редактор пересчитывает размер блока, CRC32 и шифрование, затем повторно открывает собранный файл. Z-трансмиттер, кварковая бомба и транклюкатор имеют дополнительные связи с игровым миром, поэтому их создание и клонирование отключено. Уже существующие в оригинальном сейве экземпляры можно просматривать и редактировать.</div></section>
+</div>
+</div>
+
+<script>
+"use strict";
+const EDITOR_VERSION="1.7.2";
+class SaveFormatError extends Error{}
+
+const RECORD_SIZES=new Map([[0x19,39],[0x1A,39],[0x1B,40],[0x1C,38],[0x1D,37],[0x1E,37],[0x1F,38],[0x20,40]]);
+for(let t=0x21;t<=0x2F;t++)RECORD_SIZES.set(t,41);
+const SYSTEM_SLOT_TYPES=[0x19,0x1A,0x1B,0x1C,0x1D,0x1E,0x1F,0x20];
+const WEAPON_TYPES=new Set(Array.from({length:15},(_,i)=>0x21+i));
+const ARTIFACT_TYPES=new Set(Array.from({length:16},(_,i)=>0x09+i));
+const FIXED_ARTIFACT_SIZE=35;
+const SPECIAL_CARGO_ARTIFACTS=new Set([0x16,0x17,0x18]);
+
+const TYPE_LABELS=new Map([
+ [0x19,"Корпус"],[0x1A,"Топливный бак"],[0x1B,"Двигатель"],[0x1C,"Радар"],[0x1D,"Сканер"],[0x1E,"Ремонтный дроид"],[0x1F,"Захват"],[0x20,"Генератор защиты"],
+ [0x21,"Фотонная пушка"],[0x22,"Промышленный лазер"],[0x23,"Разрывное орудие"],[0x24,"Гравитонный лучемёт"],[0x25,"Ретрактор"],[0x26,"Фазер Келлера"],[0x27,"Эонический бластер"],[0x28,"Х-дефибриллятор"],[0x29,"Субмезонная пушка"],[0x2A,"Аннигилятор поля"],[0x2B,"Тахионный резец"],[0x2C,"Прожектор вихря"],[0x2D,"Абсолютная матрица"],[0x2E,"Адская волна"],[0x2F,"Глаза Махпеллы"]
+]);
+
+const MODEL_NAMES={
+ 0x19:["Титановый","Рениумный","Селениновый","Аквадановый","Октаплаксовый","Кристалиновый","Гравикорный","Мезоструктурный"],
+ 0x1A:["Статичный","Накопительный","Вихревой","Корреляторный","Синхрофазовый","Архиваторный","Аквапунктирный","Гипержидкостный"],
+ 0x1B:["Реакторный","Фазовый","Импульсный","Криогенный","Плазменный","Энергенный","Нырковый","Сингулярный"],
+ 0x1C:["Визионный","Анимирующий","Веерный","Сотовый","Полнорастровый","Сонирующий","Релятивный","Субтрансферный"],
+ 0x1D:["Аналоговый","Биполярный","Текрановый","Программный","Дуплексный","Меридианный","Трассионный","Вортексный"],
+ 0x1E:["Рельсовый","Шарнирный","Пневматический","Динамический","Матричный","Кибернетический","Биотический","Суспензорный"],
+ 0x1F:["Магнитный","Селероидный","Псевдовакуумный","Трековый","Электрогенный","Криомерный","Активаторный","Телекинетический"],
+ 0x20:["Точечный","Пучковый","Антимерный","Рассеивающий","Голографический","Стационный","Экранирующий","Октогенный"]
+};
+
+const WEAPON_INFO={
+ 0x21:{meta:"Слабый урон, малая или средняя дальность, энергетическое",text:"Простая и дешёвая стартовая пушка. Наносит обычный урон корпусу; ценится за небольшой вес и доступность."},
+ 0x22:{meta:"Слабый урон, средняя дальность, энергетическое",text:"Изначально инструмент для аккуратного раскалывания астероидов. В бою слабоват, зато лучше сохраняет минералы при добыче."},
+ 0x23:{meta:"Средний урон, малая дальность, осколочное",text:"Медленное, но мощное для ранней игры оружие. В аркадном бою снаряды взрываются при столкновении и дают толчок взрывной волной."},
+ 0x24:{meta:"Средний урон, большая дальность, энергетическое",text:"Скорострельный лучемёт с хорошей дистанцией. Удобная более дальнобойная замена разрывному орудию."},
+ 0x25:{meta:"В обычном космосе не повреждает корпус, дальность огромная",text:"Замедляет поражённый корабль. Полезен против убегающих целей; в аркадном режиме его веер снарядов уже наносит урон."},
+ 0x26:{meta:"Большой урон, малая дальность, энергетическое",text:"Тяжёлое оружие ближнего боя. Подходит, когда нужно быстро уничтожить цель на короткой дистанции."},
+ 0x27:{meta:"Большой урон, большая дальность, энергетическое",text:"Мощное дальнобойное оружие. В аркадном режиме его заряды хорошо наводятся на цель."},
+ 0x28:{meta:"Средний урон, средняя дальность, энергетическое",text:"Повреждает не только корпус, но и внутреннее оборудование вражеского корабля."},
+ 0x29:{meta:"Большой урон, средняя дальность, энергетическое",text:"Оружие площадного действия: основной удар может задевать соседние цели. Особенно удобно против групп небольших кораблей."},
+ 0x2A:{meta:"Большой урон, средняя дальность, энергетическое",text:"Громоздкая, но очень эффективная установка, разрушающая поле и наносящая сильный прямой урон."},
+ 0x2B:{meta:"Большой урон, огромная дальность, энергетическое",text:"Дальнобойное гаальское оружие. Подходит для поражения целей до сближения."},
+ 0x2C:{meta:"Огромный урон, средняя дальность, энергетическое",text:"Одна из самых разрушительных технологий Коалиции. Дестабилизирует структуру цели вихревым потоком."},
+ 0x2D:{meta:"Средний урон, малая дальность, клисанское",text:"Клисанское оружие, способное повреждать и обшивку, и внутреннее оборудование."},
+ 0x2E:{meta:"Средний урон, большая дальность, клисанское",text:"Клисанская технология, похожая на более совершенную аннигиляцию поля."},
+ 0x2F:{meta:"Средний урон, огромная дальность, клисанское",text:"Таинственное дальнобойное оружие клисан. Точный принцип действия неизвестен."}
+};
+
+const ARTIFACT_INFO={
+ 0x09:{name:"Железные жупи",target:"Корпус",installed:true,mass:18,price:1500,text:"Колония на обшивке корабля, повышающая защиту корпуса."},
+ 0x0A:{name:"Чёрная жижа",target:"Топливный бак",installed:true,mass:37,price:1640,text:"Постепенно восстанавливает топливо в баке, обычно по несколько единиц за ход."},
+ 0x0B:{name:"Пси-ускоритель материи",target:"Двигатель",installed:true,mass:20,price:2200,text:"Ускоряет корабль, воздействуя на двигатель и пространство вокруг него."},
+ 0x0C:{name:"Отморозки",target:"Двигатель",installed:true,mass:28,price:1700,text:"Сверххолодные бактерии охлаждают двигатель и помогают ему работать эффективнее в бою."},
+ 0x0D:{name:"Пролонгер",target:"Радар",installed:true,mass:21,price:1220,text:"Присоединяется к радару и увеличивает дальность обнаружения."},
+ 0x0E:{name:"Сканерный кэш",target:"Сканер",installed:true,mass:13,price:650,text:"Увеличивает вычислительную мощность и эффективность сканера."},
+ 0x0F:{name:"Дроид младший",target:"Ремонтный дроид",installed:true,mass:20,price:1800,text:"Помогает основному ремонтному дроиду быстрее восстанавливать корпус."},
+ 0x10:{name:"Нанитоиды",target:"Весь корабль",installed:true,mass:39,price:2790,text:"Каждый ход ремонтируют один из агрегатов корабля, кроме корпуса и самих нанитоидов."},
+ 0x11:{name:"Эриметр",target:"Захват",installed:true,mass:15,price:1300,text:"Усиливает захват и позволяет поднимать более крупные предметы."},
+ 0x12:{name:"Поляризатор",target:"Генератор защиты",installed:true,mass:20,price:1900,text:"Усиливает мощность защитного поля корабля."},
+ 0x13:{name:"Вероятностный анализатор",target:"Корабль",installed:true,mass:11,price:1050,text:"По данным сканирования оценивает вероятный исход боя с выбранным кораблём."},
+ 0x14:{name:"Локализатор взрывной волны",target:"Трофеи",installed:true,mass:26,price:2570,text:"Повышает шанс получить более полезное оборудование из уничтоженного противника."},
+ 0x15:{name:"Антигравитатор",target:"Масса корабля",installed:true,mass:25,price:3200,text:"Уменьшает эффективную массу корабля и тем самым повышает скорость."},
+ 0x16:{name:"Z-трансмиттер",target:"Специальный",installed:false,mass:18,price:2800,text:"Позволяет вызвать клисанов в систему. Обычно используется как активируемый предмет из трюма."},
+ 0x17:{name:"Кварковая бомба",target:"Специальный",installed:false,mass:20,price:5000,text:"Мощная бомба: её выбрасывают в космос, отходят на безопасное расстояние и подрывают выстрелом."},
+ 0x18:{name:"Транклюкатор",target:"Автономный корабль",installed:false,mass:68,price:1060,text:"Автономный боевой робот-корабль, которого можно выпустить для поддержки в бою. Внутри хранится собственное оборудование."}
+};
+
+const MANUFACTURERS=["Малоки","Пеленги","Земляне","Фэяне","Гаальцы","Клисаны","Неизвестные"];
+const SKILL_NAMES=["Точность","Манёвренность","Торговля","Знание техники","Обаяние","Лидерство"];
+const DATE_BASE_COUNTER=201,DATE_BASE_UTC=Date.UTC(3000,0,1);
+
+const DEFAULTS={
+ 0x19:{mass:300,price:1000,params:[300,1,1]},0x1A:{mass:30,price:500,params:[40,40]},0x1B:{mass:50,price:700,params:[400,20]},0x1C:{mass:35,price:600,params:[1200]},0x1D:{mass:30,price:600,params:[5]},0x1E:{mass:40,price:700,params:[4]},0x1F:{mass:35,price:500,params:[40]},0x20:{mass:35,price:700,params:[5]},
+ 0x21:{mass:30,price:500,params:[240,6,17]},0x22:{mass:30,price:600,params:[300,12,18]},0x23:{mass:30,price:700,params:[228,17,29]},0x24:{mass:30,price:900,params:[350,16,28]},0x25:{mass:30,price:1000,params:[500,5,10]},0x26:{mass:30,price:1200,params:[220,25,40]},0x27:{mass:30,price:1500,params:[350,25,42]},0x28:{mass:30,price:1700,params:[300,15,28]},0x29:{mass:30,price:1900,params:[300,28,46]},0x2A:{mass:30,price:2200,params:[300,30,50]},0x2B:{mass:30,price:2500,params:[250,32,55]},0x2C:{mass:30,price:2800,params:[350,34,58]},0x2D:{mass:30,price:0,params:[300,35,60]},0x2E:{mass:30,price:0,params:[330,38,65]},0x2F:{mass:30,price:0,params:[500,25,45]}
+};
+
+const EMBEDDED_ARTIFACT_B64={"12": "DBXzAAAMAAAAAAAAAAAcAAAAAqQGAAAAAAAAAAHKy71CAAA=", "13": "DdH5AAANAAAAAAAAAAAVAAAAAsQEAAAAAAAAAAHKy71CAAA=", "19": "E0f8AAATAAAAAAAAAAALAAAABhoEAAAAAAAAAAHKy71CAAA=", "10": "Cv8LAQAKAAAAAAAAAAAlAAAAAmgGAAAAAAAAAAHKy71CAAA=", "16": "EPkQAQAQAAAAAAAAAAAsAAAAAnoNAAAAAAAAAAHKy71CAAA=", "20": "FHwVAQAUAAAAAAAAAAAaAAAAAgoKAAAAAAAAAAFVGLlCAAA=", "14": "DuYWAQAOAAAAAAAAAAANAAAABooCAAAAAAAAAAHmxbtCAAA="};
+const EMBEDDED_TRANSLOCATOR_B64="GMQTAQAYAAAAAAAAAABEAAAAAiQEAAAAAAAAAAAAAMhCAAAhBQAAMQAzADEAMwAAAAUCAAAmRAAADEMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAV0hkR6OpB4qkBAAAHABlLAwEAGQAAAAAAAAAAyAAAAAL0AQAAAAAAAAABAADIQgAAyAAEBxpMAwEAGgAAAAAAAAAAAQAAAAIZAAAAAAAAAAABAADIQgAAARAAEBtNAwEAGwAAAAAAAAAAFAAAAAL6AAAAAAAAAAABAADIQgAAAsIBGGQhTgMBACEAAAAAAAAAAAoAAAAC+gAAAAAAAAAAAUr2qkIAAAL3AAYQACJPAwEAIgAAAAAAAAAADwAAAAL6AAAAAAAAAAABNC6vQgAAAQ4BCg8AIFADAQAgAAAAAAAAAAAUAAAAAvoAAAAAAAAAAAEAAMhCAAACZmZmPx5RAwEAHgAAAAAAAAAAFAAAAAL6AAAAAAAAAAABtG+pQgAAAw8AAAAAAAAAAAAAAAAAAAAA11u5QwAAAAAAAAAAAAAAJkQAAAxDAFMAaABpAHAALgBUAHIAYQBuAGMAbAB1AGMAYQB0AG8AcgAAADcAAAAAQgAAAAAAAAAAAAAAAAAAAAAAALV+pcAAAAEAAAAA";
+
+let model=null,bindings=[],sourceFileName="save.sav",dateInput=null;
+
+function getU8(d,o){return d[o]}
+function getU16(d,o){return new DataView(d.buffer,d.byteOffset,d.byteLength).getUint16(o,true)}
+function getU32(d,o){return new DataView(d.buffer,d.byteOffset,d.byteLength).getUint32(o,true)}
+function getF32(d,o){return new DataView(d.buffer,d.byteOffset,d.byteLength).getFloat32(o,true)}
+function setU8(d,o,v){d[o]=v}
+function setU16(d,o,v){new DataView(d.buffer,d.byteOffset,d.byteLength).setUint16(o,v,true)}
+function setU32(d,o,v){new DataView(d.buffer,d.byteOffset,d.byteLength).setUint32(o,v,true)}
+function setF32(d,o,v){new DataView(d.buffer,d.byteOffset,d.byteLength).setFloat32(o,v,true)}
+
+function bytesFromB64(s){const bin=atob(s),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
+function encodeUtf16z(text){const out=new Uint8Array((text.length+1)*2);for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);out[i*2]=c&255;out[i*2+1]=c>>>8}return out}
+function readUtf16z(data,offset){const start=offset;while(offset+1<data.length){if(data[offset]===0&&data[offset+1]===0)return{text:new TextDecoder("utf-16le").decode(data.slice(start,offset)),next:offset+2};offset+=2}throw new SaveFormatError("Не найден конец строки UTF-16")}
+function nextKey(key){let v=(key%0x1F31D)*0x41A7-Math.floor(key/0x1F31D)*0x0B14;if(v<0)v+=0x7FFFFFFF;return v}
+function cryptPayload(payload,key){if(!(key>0&&key<0x7FFFFFFF))throw new SaveFormatError("Некорректный ключ");const out=payload.slice();let state=key;for(let i=0;i<out.length;i++){state=nextKey(state);out[i]^=(state-1)&255}return out}
+const CRC_TABLE=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
+function crc32(data){let c=0xFFFFFFFF;for(const b of data)c=CRC_TABLE[(c^b)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function concatArrays(parts){const n=parts.reduce((s,p)=>s+p.length,0),out=new Uint8Array(n);let p=0;for(const part of parts){out.set(part,p);p+=part.length}return out}
+function findBytes(data,needle,start=0,end=data.length){outer:for(let i=start;i<=end-needle.length;i++){for(let j=0;j<needle.length;j++)if(data[i+j]!==needle[j])continue outer;return i}return-1}
+
+function typeName(t){return TYPE_LABELS.get(t)||`Неизвестный тип 0x${t.toString(16).toUpperCase()}`}
+function isWeapon(t){return WEAPON_TYPES.has(t)}
+function isArtifact(t){return ARTIFACT_TYPES.has(t)}
+function recordType(r){return r.raw[0]}
+function recordInstalled(r){return r.raw[0x1C]===1}
+function recordSlot(r){return r.raw[0x22]}
+function recordId(r){return getU32(r.raw,1)}
+function artifactType(r){return r.raw[0]}
+function artifactInstalled(r){return r.raw[0x1C]===1}
+function artifactId(r){return getU32(r.raw,1)}
+function getGeneration(r){return r.raw[recordType(r)===0x19?0x25:0x23]||1}
+function setGeneration(r,v){r.raw[recordType(r)===0x19?0x25:0x23]=v}
+function modelLabel(t,g){if(isWeapon(t))return`${String.fromCharCode(64+g)} (${g})`;const a=MODEL_NAMES[t];return a&&a[g-1]?`${String.fromCharCode(64+g)} (${g}) - ${a[g-1]}`:`${String.fromCharCode(64+g)} (${g})`}
+
+function parseEquipment(data,start,count,views=false){
+ const records=[];let cursor=start;
+ for(let index=0;index<count;index++){
+  const t=data[cursor],size=RECORD_SIZES.get(t);
+  if(!size)throw new SaveFormatError(`Неизвестный тип оборудования 0x${t.toString(16).padStart(2,"0")}`);
+  if(cursor+size>data.length||data[cursor+5]!==t)throw new SaveFormatError("Повреждена запись оборудования");
+  records.push({raw:views?data.subarray(cursor,cursor+size):data.slice(cursor,cursor+size),sourceOffset:cursor,index,live:views});
+  cursor+=size;
+ }
+ return{records,end:cursor}
+}
+
+function plausibleArtifact(data,pos,t,size){
+ if(pos+size>data.length||data[pos+5]!==t)return false;
+ if(data[pos+0x1C]>1)return false;
+ const mass=getU32(data,pos+0x0E),price=getU32(data,pos+0x13),condition=getF32(data,pos+0x1D);
+ return mass<1000000&&price<2000000000&&Number.isFinite(condition)&&condition>=0&&condition<=5000;
+}
+
+function translocatorLayout(data,start=0,views=false){
+ for(let rel=70;rel<240;rel++){
+  const countOffset=start+rel;if(countOffset+2>data.length)break;
+  const count=getU16(data,countOffset);if(count<1||count>10)continue;
+  try{
+   const parsed=parseEquipment(data,countOffset+2,count,views),ship=readUtf16z(data,parsed.end+38),end=ship.next+35;
+   if(parsed.records[0]&&recordType(parsed.records[0])===0x19&&ship.text.startsWith("Ship.")&&end<=data.length){
+    return{countOffset,records:parsed.records,nestedEnd:parsed.end,shipModel:ship.text,end};
+   }
+  }catch(_){}
+ }
+ return null;
+}
+
+function artifactParseCandidates(data,start,count){
+ const records=[];let pos=start;
+ for(let index=0;index<count;index++){
+  if(pos+6>data.length)return[];
+  const t=data[pos];if(!isArtifact(t)||data[pos+5]!==t)return[];
+  if(t===0x18){
+   const layout=translocatorLayout(data,pos,false);if(!layout)return[];
+   records.push({raw:data.slice(pos,layout.end),sourceOffset:pos});pos=layout.end;
+  }else{
+   if(!plausibleArtifact(data,pos,t,FIXED_ARTIFACT_SIZE))return[];
+   records.push({raw:data.slice(pos,pos+FIXED_ARTIFACT_SIZE),sourceOffset:pos});pos+=FIXED_ARTIFACT_SIZE;
+  }
+ }
+ return[{records,end:pos}];
+}
+
+function locateProgress(payload,itemEnd){
+ const shipStart=itemEnd+36,ship=readUtf16z(payload,shipStart);
+ if(!ship.text.startsWith("Ship."))throw new SaveFormatError("Не найден блок модели корабля");
+ if(ship.next+8>payload.length||payload[ship.next+5]!==0x42)throw new SaveFormatError("Не найден блок параметров пилота");
+ const patternLength=getU16(payload,ship.next+6),awardsCountOffset=ship.next+8+patternLength;
+ if(awardsCountOffset>=payload.length)throw new SaveFormatError("Повреждён список наград");
+ const awardsCount=payload[awardsCountOffset];
+ if(awardsCount>32||awardsCountOffset+awardsCount+2>payload.length)throw new SaveFormatError("Некорректное количество наград");
+ const awards=Array.from(payload.slice(awardsCountOffset+1,awardsCountOffset+1+awardsCount));
+ const skillsOffset=awardsCountOffset+awardsCount+2;
+ for(let i=0;i<6;i++)if(payload[skillsOffset+i]>5)throw new SaveFormatError("Некорректный уровень навыка");
+ return{shipModel:ship.text,awards,awardsCountOffset,skillsOffset,militaryOffset:skillsOffset+6,researchOffset:skillsOffset+8,experienceOffset:skillsOffset+10}
+}
+
+function findPlayer(payload,playerName,money){
+ const nameBytes=encodeUtf16z(playerName),positions=[];let seek=0;
+ while(true){const p=findBytes(payload,nameBytes,seek);if(p<0)break;positions.push(p);seek=p+2}
+ if(!positions.length)throw new SaveFormatError(`Имя «${playerName}» не найдено`);
+ const candidates=[];
+ for(const namePos of positions){
+  const playerDataStart=namePos+nameBytes.length,raceOffset=playerDataStart+1,searchEnd=Math.min(payload.length-4,playerDataStart+384);
+  for(let moneyPos=playerDataStart;moneyPos<=searchEnd;moneyPos++){
+   if(getU32(payload,moneyPos)!==money)continue;
+   const countOffset=moneyPos+0x10;if(countOffset+2>payload.length)continue;
+   const count=getU16(payload,countOffset);if(count<1||count>80)continue;
+   try{
+    const equipmentStart=countOffset+2,parsed=parseEquipment(payload,equipmentStart,count),artifactCountOffset=parsed.end,artifactCount=getU16(payload,artifactCountOffset);
+    if(artifactCount>32)continue;
+    const artCandidates=artifactParseCandidates(payload,artifactCountOffset+2,artifactCount);
+    for(const arts of artCandidates){
+     try{
+      const progress=locateProgress(payload,arts.end);
+      candidates.push({namePos,raceOffset,moneyOffset:moneyPos,countOffset,equipmentStart,equipmentEnd:parsed.end,records:parsed.records,artifactCountOffset,artifactStart:artifactCountOffset+2,artifactEnd:arts.end,artifacts:arts.records,...progress});
+     }catch(_){}
+    }
+   }catch(_){}
+  }
+ }
+ if(!candidates.length)throw new SaveFormatError("Не удалось найти блок персонажа");
+ candidates.sort((a,b)=>Math.abs(a.moneyOffset-a.namePos)-Math.abs(b.moneyOffset-b.namePos));
+ return candidates[0];
+}
+
+function equipmentReservedClean(raw){
+ for(let i=6;i<14;i++)if(raw[i]!==0)return false;
+ for(let i=0x17;i<0x1C;i++)if(raw[i]!==0)return false;
+ return true;
+}
+function clearEquipmentReserved(raw){
+ for(let i=6;i<14;i++)raw[i]=0;
+ for(let i=0x17;i<0x1C;i++)raw[i]=0;
+}
+function sanitizeAllEquipment(m){
+ let fixed=0;
+ for(const r of m.records){if(!equipmentReservedClean(r.raw)){clearEquipmentReserved(r.raw);fixed++}}
+ for(const a of m.artifacts){
+  if(artifactType(a)!==0x18)continue;
+  const nested=findTranslocatorNested(a.raw);
+  if(nested)for(const r of nested.records)if(!equipmentReservedClean(r.raw)){clearEquipmentReserved(r.raw);fixed++}
+ }
+ return fixed;
+}
+function plausibleTemplate(data,i,t,size){
+ if(i+size>data.length||data[i+5]!==t||data[i+0x1C]>1)return false;
+ const raw=data.subarray(i,i+size);
+ if(!equipmentReservedClean(raw))return false;
+ const maker=data[i+0x12],mass=getU32(data,i+0x0E),price=getU32(data,i+0x13),condition=getF32(data,i+0x1D),g=data[i+(t===0x19?0x25:0x23)];
+ if(isWeapon(t)&&data[i+0x1C]===1&&data[i+0x22]>4)return false;
+ return maker<=6&&mass<200000&&price<1000000000&&Number.isFinite(condition)&&condition>=0&&condition<=5000&&g>=1&&g<=8;
+}
+function characteristicSignature(raw){
+ const t=raw[0];
+ if(t===0x19)return`h:${getU16(raw,0x23)}:${raw[0x26]}`;
+ if(t===0x1A)return`t:${raw[0x26]}`;
+ if(t===0x1B)return`e:${getU16(raw,0x24)}:${raw[0x26]}:${raw[0x27]}`;
+ if(t===0x1C)return`r:${getU16(raw,0x24)}`;
+ if([0x1D,0x1E,0x1F].includes(t))return`s:${raw[0x24]}`;
+ if(t===0x20)return`p:${Math.round(getF32(raw,0x24)*1000000)}`;
+ if(isWeapon(t))return`w:${getU16(raw,0x24)}:${raw[0x26]}:${raw[0x27]}`;
+ return raw.slice(0x23).join(":");
+}
+function chooseCanonical(records){
+ if(!records||!records.length)return null;
+ const counts=new Map();
+ for(const raw of records){const sig=characteristicSignature(raw),x=counts.get(sig)||{count:0,raw};x.count++;counts.set(sig,x)}
+ let best=null;for(const x of counts.values())if(!best||x.count>best.count)best=x;
+ return best?best.raw:null;
+}
+function scanTemplates(payload){
+ const makerGroups=new Map(),genGroups=new Map(),typeGroups=new Map();let maxId=0,found=0;
+ const add=(map,key,raw)=>{const a=map.get(key)||[];a.push(raw);map.set(key,a)};
+ for(let i=0;i<payload.length-41;i++){
+  const t=payload[i],size=RECORD_SIZES.get(t);if(!size||!plausibleTemplate(payload,i,t,size))continue;
+  const raw=payload.slice(i,i+size),g=raw[t===0x19?0x25:0x23],maker=raw[0x12],id=getU32(raw,1);
+  maxId=Math.max(maxId,id);add(makerGroups,`${t}:${g}:${maker}`,raw);add(genGroups,`${t}:${g}`,raw);add(typeGroups,`${t}`,raw);
+  found++;i+=Math.max(0,size-2);
+ }
+ const exactMaker=new Map(),exact=new Map(),byType=new Map(),support=new Map();
+ for(const [k,v] of makerGroups){exactMaker.set(k,chooseCanonical(v));support.set(k,v.length)}
+ for(const [k,v] of genGroups)exact.set(k,chooseCanonical(v));
+ for(const [k,v] of typeGroups)byType.set(Number(k),chooseCanonical(v));
+ return{exactMaker,exact,byType,maxId,found,support}
+}
+function scanNestedIds(artifact){
+ let max=artifactId(artifact);
+ if(artifactType(artifact)!==0x18)return max;
+ const nested=findTranslocatorNested(artifact.raw);
+ if(nested)for(const r of nested.records)max=Math.max(max,recordId(r));
+ return max;
+}
+
+function parseSave(raw){
+ if(raw.length<128)throw new SaveFormatError("Файл слишком маленький");
+ const strings=[];let cursor=0;for(let i=0;i<8;i++){const x=readUtf16z(raw,cursor);strings.push(x.text);cursor=x.next}
+ if(strings[0]!=="RSG"||strings[1]!=="v10")throw new SaveFormatError("Поддерживается только RSG v10");
+ const imageBlockSize=getU32(raw,cursor),imageEnd=cursor+4+imageBlockSize;
+ if(imageBlockSize<12||imageEnd+12>raw.length)throw new SaveFormatError("Повреждён блок изображения");
+ const imageSection=raw.slice(cursor,imageEnd),storedCrc=getU32(raw,imageEnd),key=getU32(raw,imageEnd+4),payloadSize=getU32(raw,imageEnd+8),encryptedStart=imageEnd+12,encryptedEnd=encryptedStart+payloadSize;
+ if(encryptedEnd>raw.length)throw new SaveFormatError("Зашифрованный блок выходит за границы файла");
+ const payload=cryptPayload(raw.slice(encryptedStart,encryptedEnd),key),actualCrc=crc32(payload);
+ if(actualCrc!==storedCrc)throw new SaveFormatError("CRC32 не совпадает");
+ const money=Number(strings[4]);if(!Number.isInteger(money)||money<0)throw new SaveFormatError("Некорректные деньги в заголовке");
+ const p=findPlayer(payload,strings[5],money),templates=scanTemplates(payload);
+ let nextId=templates.maxId+1;
+ for(const r of p.records)nextId=Math.max(nextId,recordId(r)+1);
+ for(const a of p.artifacts)nextId=Math.max(nextId,scanNestedIds(a)+1);
+ const parsedModel={
+  strings,imageSection,storedCrc,key,tail:raw.slice(encryptedEnd),originalPayloadLength:payload.length,
+  prefix:payload.slice(0,p.equipmentStart),suffix:payload.slice(p.artifactEnd),
+  countOffset:p.countOffset,moneyOffset:p.moneyOffset,raceOffset:p.raceOffset,
+  skillsRel:p.skillsOffset-p.artifactEnd,militaryRel:p.militaryOffset-p.artifactEnd,researchRel:p.researchOffset-p.artifactEnd,experienceRel:p.experienceOffset-p.artifactEnd,
+  shipModel:p.shipModel,awards:p.awards,records:p.records.map(r=>({raw:r.raw.slice()})),artifacts:p.artifacts.map(a=>({raw:a.raw.slice()})),
+  templates,nextId,payloadForTemplates:payload,repairedReservedRecords:0,originalArtifactTypes:new Set(p.artifacts.map(a=>artifactType(a)))
+ };
+ parsedModel.repairedReservedRecords=sanitizeAllEquipment(parsedModel);
+ return parsedModel;
+}
+
+function buildPlainPayload(m){
+ sanitizeAllEquipment(m);
+ const prefix=m.prefix.slice(),suffix=m.suffix.slice(),artCount=new Uint8Array(2);
+ setU16(prefix,m.countOffset,m.records.length);setU16(artCount,0,m.artifacts.length);
+ return concatArrays([prefix,...m.records.map(r=>r.raw),artCount,...m.artifacts.map(a=>a.raw),suffix]);
+}
+function buildSave(m){
+ const payload=buildPlainPayload(m),strings=m.strings.slice();
+ strings[3]=String(dateTextToCounter(dateInput?dateInput.value:counterToDateText(Number(strings[3]))));
+ strings[4]=String(getU32(m.prefix,m.moneyOffset));
+ const metadata=new Uint8Array(12),v=new DataView(metadata.buffer),crc=crc32(payload);
+ v.setUint32(0,crc,true);v.setUint32(4,m.key,true);v.setUint32(8,payload.length,true);
+ return{raw:concatArrays([...strings.map(encodeUtf16z),m.imageSection,metadata,cryptPayload(payload,m.key),m.tail]),crc,payload};
+}
+
+function counterToDateText(counter){const d=new Date(DATE_BASE_UTC+(counter-DATE_BASE_COUNTER)*86400000);return`${String(d.getUTCDate()).padStart(2,"0")}.${String(d.getUTCMonth()+1).padStart(2,"0")}.${d.getUTCFullYear()}`}
+function dateTextToCounter(text){const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(text).trim());if(!m)throw new Error("Дата должна быть в формате ДД.ММ.ГГГГ");const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]),ms=Date.UTC(year,month-1,day),d=new Date(ms);if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)throw new Error("Такой даты не существует");const counter=DATE_BASE_COUNTER+Math.round((ms-DATE_BASE_UTC)/86400000);if(counter<0||counter>99999999)throw new Error("Дата выходит за поддерживаемый диапазон");return counter}
+
+function makeGenericRecord(t,g,slot,manufacturer,id){
+ const size=RECORD_SIZES.get(t);if(!size)throw new Error("Неизвестный тип оборудования");
+ const raw=new Uint8Array(size),d=DEFAULTS[t]||DEFAULTS[0x21];
+ raw[0]=raw[5]=t;setU32(raw,1,id);setU32(raw,0x0E,d.mass);raw[0x12]=manufacturer;setU32(raw,0x13,d.price);raw[0x1C]=1;setF32(raw,0x1D,100);raw[0x22]=slot;raw[t===0x19?0x25:0x23]=g;
+ if(t===0x19){setU16(raw,0x23,d.params[0]);raw[0x25]=g;raw[0x26]=d.params[2]}
+ else if(t===0x1A){setU16(raw,0x24,d.params[0]);raw[0x26]=d.params[1]}
+ else if(t===0x1B){setU16(raw,0x24,d.params[0]);raw[0x26]=d.params[1];raw[0x27]=100}
+ else if(t===0x1C)setU16(raw,0x24,d.params[0]);
+ else if([0x1D,0x1E,0x1F].includes(t))raw[0x24]=d.params[0];
+ else if(t===0x20)setF32(raw,0x24,1-d.params[0]/100);
+ else if(isWeapon(t)){setU16(raw,0x24,d.params[0]);raw[0x26]=d.params[1];raw[0x27]=d.params[2]}
+ return{raw};
+}
+function templateFor(m,t,g,maker){return m.templates.exactMaker.get(`${t}:${g}:${maker}`)||m.templates.exact.get(`${t}:${g}`)||null}
+function statsFromRaw(raw){
+ const t=raw[0];
+ if(t===0x19)return[{name:"Вместимость",value:getU16(raw,0x23),kind:"higher"},{name:"Защита",value:raw[0x26],kind:"higher"}];
+ if(t===0x1A)return[{name:"Вместимость",value:raw[0x26],kind:"higher"}];
+ if(t===0x1B)return[{name:"Скорость",value:getU16(raw,0x24),kind:"higher"},{name:"Прыжок",value:raw[0x26],kind:"higher"}];
+ if(t===0x1C)return[{name:"Дальность",value:getU16(raw,0x24),kind:"higher"}];
+ if(t===0x1D)return[{name:"Сканирование",value:raw[0x24],kind:"higher"}];
+ if(t===0x1E)return[{name:"Ремонт",value:raw[0x24],kind:"higher"}];
+ if(t===0x1F)return[{name:"Захват",value:raw[0x24],kind:"higher"}];
+ if(t===0x20)return[{name:"Защита",value:Number(((1-getF32(raw,0x24))*100).toFixed(2)),kind:"higher"}];
+ if(isWeapon(t))return[{name:"Дальность",value:getU16(raw,0x24),kind:"higher"},{name:"Мин. эффект",value:raw[0x26],kind:"higher"},{name:"Макс. эффект",value:raw[0x27],kind:"higher"}];
+ return[];
+}
+function baseTemplateForRecord(r){return templateFor(model,recordType(r),getGeneration(r),r.raw[0x12])}
+function modifierDescription(r){
+ const base=baseTemplateForRecord(r);if(!base)return{negative:false,text:"Базовый образец этой модели в текущем игровом мире не найден. Игра может показать модификацию непредсказуемо."};
+ const cur=statsFromRaw(r.raw),std=statsFromRaw(base),parts=[];let negative=false;
+ for(let i=0;i<Math.min(cur.length,std.length);i++){const d=Number((cur[i].value-std[i].value).toFixed(2));if(d<0)negative=true;parts.push(`${cur[i].name}: база ${std[i].value}, итог ${cur[i].value}, модификация ${d>=0?"+":""}${d}`)}
+ return{negative,text:parts.join("\n")};
+}
+function copyBaseCharacteristics(r){
+ const base=baseTemplateForRecord(r);if(!base)return false;const t=recordType(r);
+ if(t===0x19){setU16(r.raw,0x23,getU16(base,0x23));r.raw[0x26]=base[0x26]}
+ else if(t===0x1A){r.raw[0x26]=base[0x26];setU16(r.raw,0x24,Math.min(getU16(r.raw,0x24),r.raw[0x26]))}
+ else if(t===0x1B){r.raw.set(base.slice(0x24,0x28),0x24)}
+ else if(t===0x1C){r.raw.set(base.slice(0x24,0x26),0x24)}
+ else if([0x1D,0x1E,0x1F].includes(t)){r.raw[0x24]=base[0x24]}
+ else if(t===0x20){r.raw.set(base.slice(0x24,0x28),0x24)}
+ else if(isWeapon(t)){r.raw.set(base.slice(0x24,0x29),0x24)}
+ return true;
+}
+function normalizeNegativeRecord(r){
+ const base=baseTemplateForRecord(r);if(!base)return 0;const t=recordType(r);let changed=0;
+ const max8=o=>{if(r.raw[o]<base[o]){r.raw[o]=base[o];changed++}};
+ const max16=o=>{if(getU16(r.raw,o)<getU16(base,o)){setU16(r.raw,o,getU16(base,o));changed++}};
+ if(t===0x19){max16(0x23);max8(0x26)}
+ else if(t===0x1A){max8(0x26);if(getU16(r.raw,0x24)>r.raw[0x26])setU16(r.raw,0x24,r.raw[0x26])}
+ else if(t===0x1B){max16(0x24);max8(0x26)}
+ else if(t===0x1C)max16(0x24);
+ else if([0x1D,0x1E,0x1F].includes(t))max8(0x24);
+ else if(t===0x20){if(getF32(r.raw,0x24)>getF32(base,0x24)){setF32(r.raw,0x24,getF32(base,0x24));changed++}}
+ else if(isWeapon(t)){max16(0x24);max8(0x26);max8(0x27)}
+ return changed;
+}
+function createInstalledRecord(m,t,g,slot,maker){
+ const tpl=templateFor(m,t,g,maker);let r=tpl?{raw:tpl.slice()}:makeGenericRecord(t,g,slot,maker,m.nextId);
+ r.raw[0]=r.raw[5]=t;setU32(r.raw,1,m.nextId++);r.raw[0x12]=maker;r.raw[0x1C]=1;setF32(r.raw,0x1D,100);r.raw[0x22]=slot;setGeneration(r,g);clearEquipmentReserved(r.raw);return r;
+}
+function insertBeforeCargo(m,r){const i=m.records.findIndex(x=>!recordInstalled(x));m.records.splice(i<0?m.records.length:i,0,r)}
+function replaceRecordWithSelection(r,t,g,maker){
+ const tpl=templateFor(model,t,g,maker),source=tpl?tpl.slice():makeGenericRecord(t,g,recordSlot(r),maker,recordId(r)).raw;
+ const id=recordId(r),installed=recordInstalled(r),slot=recordSlot(r),condition=getF32(r.raw,0x1D);
+ source[0]=source[5]=t;setU32(source,1,id);source[0x12]=maker;source[0x1C]=installed?1:0;setF32(source,0x1D,condition);source[0x22]=slot;source[t===0x19?0x25:0x23]=g;clearEquipmentReserved(source);
+ if(r.live){if(source.length!==r.raw.length)throw new Error("Размер вложенной записи несовместим");r.raw.set(source)}else r.raw=source;
+ return!!tpl;
+}
+
+function embeddedArtifactTemplate(t){
+ if(t===0x18)return bytesFromB64(EMBEDDED_TRANSLOCATOR_B64);
+ const b64=EMBEDDED_ARTIFACT_B64[String(t)];return b64?bytesFromB64(b64):null;
+}
+function makeArtifact(t,installed,mass=null,price=null){
+ const info=ARTIFACT_INFO[t];if(!info)throw new Error("Неизвестный артефакт");
+ if(SPECIAL_CARGO_ARTIFACTS.has(t))throw new Error(`${info.name} нельзя безопасно создать или клонировать. Используйте только экземпляр, полученный самой игрой.`);
+ const existing=model.artifacts.find(a=>artifactType(a)===t),tpl=existing?existing.raw.slice():embeddedArtifactTemplate(t);
+ let raw;
+ if(tpl&&tpl.length===FIXED_ARTIFACT_SIZE)raw=tpl.slice();
+ else{raw=new Uint8Array(FIXED_ARTIFACT_SIZE);raw[0]=raw[5]=t;raw[0x12]=6;setF32(raw,0x1D,100)}
+ raw[0]=raw[5]=t;setU32(raw,1,model.nextId++);setU32(raw,0x0E,mass??info.mass);setU32(raw,0x13,price??info.price);
+ raw[0x1C]=installed?1:0;setF32(raw,0x1D,100);return{raw};
+}
+function findTranslocatorNested(raw){
+ if(raw[0]!==0x18)return null;
+ const layout=translocatorLayout(raw,0,true);
+ return layout?{countOffset:layout.countOffset,records:layout.records,end:layout.nestedEnd,shipModel:layout.shipModel}:null;
+}
+
+function readValue(target,o,kind){if(kind==="u8")return String(getU8(target,o));if(kind==="u16")return String(getU16(target,o));if(kind==="u32")return String(getU32(target,o));if(kind==="f32")return String(Number(getF32(target,o).toFixed(4)));if(kind==="shield")return String(Number(((1-getF32(target,o))*100).toFixed(2)));throw new Error("Неизвестный тип")}
+function writeValue(b){
+ const s=b.el.value.trim().replace(",","."),v=Number(s);
+ if(!s||!Number.isFinite(v)||(!["f32","shield"].includes(b.kind)&&!Number.isInteger(v)))throw new Error(`Некорректное значение «${b.label}»`);
+ if(v<b.min||v>b.max)throw new Error(`«${b.label}»: допустимо ${b.min}-${b.max}`);
+ if(b.kind==="u8")setU8(b.target,b.offset,v);else if(b.kind==="u16")setU16(b.target,b.offset,v);else if(b.kind==="u32")setU32(b.target,b.offset,v);else if(b.kind==="f32")setF32(b.target,b.offset,v);else if(b.kind==="shield")setF32(b.target,b.offset,1-v/100);
+}
+function addNumber(parent,label,target,offset,kind,min,max,note=""){
+ const w=document.createElement("div");w.className="field";const l=document.createElement("label");l.textContent=label;
+ if(note){const s=document.createElement("small");s.textContent=note;l.appendChild(s)}
+ const el=document.createElement("input");el.type="number";el.step=["f32","shield"].includes(kind)?"0.01":"1";el.min=min;el.max=max;el.value=readValue(target,offset,kind);
+ const b={label,target,offset,kind,min,max,el};bindings.push(b);el.addEventListener("input",refreshSummary);w.append(l,el);parent.appendChild(w);return el;
+}
+function addSelect(parent,label,options,value,onChange,note=""){
+ const w=document.createElement("div");w.className="field";const l=document.createElement("label");l.textContent=label;
+ if(note){const s=document.createElement("small");s.textContent=note;l.appendChild(s)}
+ const el=document.createElement("select");for(const [v,n] of options){const o=document.createElement("option");o.value=v;o.textContent=n;el.appendChild(o)}el.value=String(value);
+ el.addEventListener("change",()=>onChange(Number(el.value),el));w.append(l,el);parent.appendChild(w);return el;
+}
+function addText(parent,label,value,note=""){const w=document.createElement("div");w.className="field";const l=document.createElement("label");l.textContent=label;if(note){const s=document.createElement("small");s.textContent=note;l.appendChild(s)}const el=document.createElement("input");el.type="text";el.value=value;el.addEventListener("input",refreshSummary);w.append(l,el);parent.appendChild(w);return el}
+function itemBox(parent,title,badge="",art=false){const box=document.createElement("div");box.className="item";const h=document.createElement("div");h.className="item-title";const s=document.createElement("strong");s.textContent=title;h.appendChild(s);if(badge){const b=document.createElement("span");b.className=`badge${art?" art":""}`;b.textContent=badge;h.appendChild(b)}box.appendChild(h);parent.appendChild(box);return box}
+function infoBox(parent,text,art=false){const d=document.createElement("div");d.className=`info${art?" art-info":""}`;d.textContent=text;parent.appendChild(d);return d}
+function manufacturerOptions(){return MANUFACTURERS.map((x,i)=>[i,`${x} (${i})`])}
+function generationOptions(t){return Array.from({length:8},(_,i)=>[i+1,modelLabel(t,i+1)])}
+function weaponOptions(){return Array.from(TYPE_LABELS.entries()).filter(([t])=>isWeapon(t)).map(([t,n])=>[t,`${n} (0x${t.toString(16).toUpperCase()})`])}
+function equipmentTitle(r){const t=recordType(r),g=getGeneration(r),maker=MANUFACTURERS[r.raw[0x12]]||`код ${r.raw[0x12]}`;return`${typeName(t)} - ${modelLabel(t,g)}, ${maker}`}
+
+function renderWeaponInfo(parent,t){const i=WEAPON_INFO[t];if(i)infoBox(parent,`${i.meta}. ${i.text}`)}
+function renderEquipmentFields(parent,r,allowWeaponType=false,nested=false){
+ let t=recordType(r),g=getGeneration(r),maker=r.raw[0x12];
+ if(allowWeaponType){
+  addSelect(parent,"Тип оружия",weaponOptions(),t,v=>{const ok=replaceRecordWithSelection(r,v,getGeneration(r),r.raw[0x12]);renderAll();setStatus(ok?"Подставлен реальный шаблон выбранного оружия.":"Точного шаблона в сейве нет, использована совместимая базовая запись.",ok?"ok":"warn")});
+  renderWeaponInfo(parent,t);
+ }
+ addSelect(parent,isWeapon(t)?"Качество":"Модель",generationOptions(t),g,v=>{const ok=replaceRecordWithSelection(r,recordType(r),v,r.raw[0x12]);renderAll();setStatus(ok?"Подставлен реальный шаблон этого класса.":"Точного шаблона этого класса нет, использована базовая запись.",ok?"ok":"warn")});
+ addSelect(parent,"Производитель",manufacturerOptions(),maker,v=>{const ok=replaceRecordWithSelection(r,recordType(r),getGeneration(r),v);renderAll();setStatus(ok?"Подставлен реальный шаблон выбранного производителя.":"Точного шаблона производителя нет, характеристики оставлены совместимыми.",ok?"ok":"warn")});
+ addNumber(parent,"Вес",r.raw,0x0E,"u32",0,1000000);
+ addNumber(parent,"Цена",r.raw,0x13,"u32",0,4000000000);
+ addNumber(parent,"Состояние, %",r.raw,0x1D,"f32",0,1000);
+ t=recordType(r);
+ if(t===0x19){addNumber(parent,"Вместимость / прочность",r.raw,0x23,"u16",0,65535);addNumber(parent,"Защита корпуса, сырое значение",r.raw,0x26,"u8",0,255)}
+ else if(t===0x1A){addNumber(parent,"Топливо сейчас",r.raw,0x24,"u16",0,65535);addNumber(parent,"Вместимость бака",r.raw,0x26,"u8",0,255)}
+ else if(t===0x1B){addNumber(parent,"Скорость двигателя",r.raw,0x24,"u16",0,65535);addNumber(parent,"Дальность гиперпрыжка",r.raw,0x26,"u8",0,255)}
+ else if(t===0x1C)addNumber(parent,"Дальность радара",r.raw,0x24,"u16",0,65535);
+ else if(t===0x1D)addNumber(parent,"Сканирование, %",r.raw,0x24,"u8",0,255);
+ else if(t===0x1E)addNumber(parent,"Ремонт за ход",r.raw,0x24,"u8",0,255);
+ else if(t===0x1F)addNumber(parent,"Вместимость захвата",r.raw,0x24,"u8",0,255);
+ else if(t===0x20)addNumber(parent,"Блокирует урон, %",r.raw,0x24,"shield",0,100,"в сейве хранится обратный коэффициент");
+ else if(isWeapon(t)){addNumber(parent,"Дальность",r.raw,0x24,"u16",0,65535);addNumber(parent,"Минимальный урон / эффект",r.raw,0x26,"u8",0,255);addNumber(parent,"Максимальный урон / эффект",r.raw,0x27,"u8",0,255)}
+ const preview=document.createElement("div");preview.className="modifier-preview";preview._record=r;parent.appendChild(preview);
+ const actions=document.createElement("div");actions.className="inline-actions";
+ const reset=document.createElement("button");reset.className="secondary";reset.textContent="Убрать модификацию";reset.addEventListener("click",()=>{if(copyBaseCharacteristics(r)){renderAll();setStatus("Характеристики возвращены к базовым значениям выбранной модели.","ok")}else setStatus("Базовый образец этой модели не найден.","warn")});actions.appendChild(reset);parent.appendChild(actions);
+ const note=document.createElement("div");note.className="facts";note.textContent="Игра всегда сравнивает итоговые характеристики с базовыми. Произвольные усиленные значения будут отображаться как положительная модификация. Кнопка выше полностью убирает модификацию.";parent.appendChild(note);
+}
+
+function renderSystemSlots(){
+ const p=document.getElementById("systemSlots");p.replaceChildren();
+ for(const t of SYSTEM_SLOT_TYPES){
+  const slot=document.createElement("div");slot.className="slot";const h=document.createElement("h3");h.textContent=typeName(t);slot.appendChild(h);
+  const r=model.records.find(x=>recordInstalled(x)&&recordType(x)===t);
+  if(r){const x=document.createElement("div");x.className="present";x.textContent=equipmentTitle(r);slot.appendChild(x);renderEquipmentFields(slot,r,false)}
+  else{
+   const e=document.createElement("div");e.className="empty";e.textContent="Слот пуст";slot.appendChild(e);let gen=1,maker=2;
+   addSelect(slot,"Модель",generationOptions(t),gen,v=>gen=v);addSelect(slot,"Производитель",manufacturerOptions(),maker,v=>maker=v);
+   const b=document.createElement("button");b.textContent="Добавить в слот";b.addEventListener("click",()=>{insertBeforeCargo(model,createInstalledRecord(model,t,gen,0,maker));renderAll();setStatus(`${typeName(t)} добавлен.`,"ok")});slot.appendChild(b);
+  }
+  p.appendChild(slot);
+ }
+}
+
+function renderWeaponSlots(){
+ const p=document.getElementById("weaponSlots");p.replaceChildren();
+ for(let slotNo=0;slotNo<5;slotNo++){
+  const slot=document.createElement("div");slot.className="slot";const h=document.createElement("h3");h.textContent=`Оружейный слот ${slotNo+1}`;slot.appendChild(h);
+  const r=model.records.find(x=>recordInstalled(x)&&isWeapon(recordType(x))&&recordSlot(x)===slotNo);
+  if(r){const x=document.createElement("div");x.className="present";x.textContent=equipmentTitle(r);slot.appendChild(x);renderEquipmentFields(slot,r,true)}
+  else{
+   const e=document.createElement("div");e.className="empty";e.textContent="Слот пуст";slot.appendChild(e);let type=0x21,gen=1,maker=2;
+   const desc=infoBox(slot,"");
+   function updateDesc(){const i=WEAPON_INFO[type];desc.textContent=i?`${i.meta}. ${i.text}`:""}
+   addSelect(slot,"Тип оружия",weaponOptions(),type,v=>{type=v;updateDesc()});
+   addSelect(slot,"Качество",generationOptions(type),gen,v=>gen=v,"A-H соответствуют 1-8");
+   addSelect(slot,"Производитель",manufacturerOptions(),maker,v=>maker=v);updateDesc();
+   const b=document.createElement("button");b.textContent="Добавить оружие";b.addEventListener("click",()=>{insertBeforeCargo(model,createInstalledRecord(model,type,gen,slotNo,maker));renderAll();setStatus(`${typeName(type)} добавлено в слот ${slotNo+1}.`,"ok")});slot.appendChild(b);
+  }
+  p.appendChild(slot);
+ }
+}
+
+function renderArtifactRecord(parent,a,label){
+ const t=artifactType(a),info=ARTIFACT_INFO[t],box=itemBox(parent,info.name,label,true);infoBox(box,`${info.target}. ${info.text}`,true);
+ addNumber(box,"Вес",a.raw,0x0E,"u32",0,1000000);addNumber(box,"Цена",a.raw,0x13,"u32",0,4000000000);addNumber(box,"Состояние, %",a.raw,0x1D,"f32",0,1000);
+ if(t===0x18){
+  const nested=findTranslocatorNested(a.raw);
+  const section=document.createElement("div");section.className="nested";const title=document.createElement("div");title.className="nested-title";title.textContent="Внутреннее оборудование транклюкатора";section.appendChild(title);
+  if(nested){
+   for(const r of nested.records){const sub=itemBox(section,equipmentTitle(r),isWeapon(recordType(r))?"оружие":"система");renderEquipmentFields(sub,r,isWeapon(recordType(r)),true)}
+  }else infoBox(section,"Вложенное оборудование не распознано.");
+  box.appendChild(section);
+ }
+ return box;
+}
+
+function renderArtifactSlots(){
+ const p=document.getElementById("artifactSlots");p.replaceChildren();
+ for(let t=0x09;t<=0x18;t++){
+  const info=ARTIFACT_INFO[t],special=SPECIAL_CARGO_ARTIFACTS.has(t),slot=document.createElement("div");slot.className="slot";const h=document.createElement("h3");h.textContent=info.name;slot.appendChild(h);infoBox(slot,`${info.target}. ${info.text}`,true);
+  const copies=model.artifacts.filter(a=>artifactType(a)===t),installed=copies.find(artifactInstalled),cargo=copies.filter(a=>!artifactInstalled);
+  if(special){
+   if(!copies.length){const x=document.createElement("div");x.className="locked-note";x.textContent="Создание отключено: такой предмет содержит дополнительные связи с игровым миром. Редактор работает только с экземпляром, который уже есть в исходном сейве.";slot.appendChild(x)}
+   else{
+    const x=document.createElement("div");x.className="present";x.textContent=`В трюме: ${copies.length}. Создание копий отключено.`;slot.appendChild(x);
+    const first=copies[0];addNumber(slot,"Вес",first.raw,0x0E,"u32",0,1000000);addNumber(slot,"Цена",first.raw,0x13,"u32",0,4000000000);addNumber(slot,"Состояние, %",first.raw,0x1D,"f32",0,1000);
+    if(t===0x18&&findTranslocatorNested(first.raw)){const open=document.createElement("button");open.className="secondary";open.textContent="Редактировать транклюкатор в разделе трюма";open.addEventListener("click",()=>document.getElementById(`artifact-detail-${artifactId(first)}`)?.scrollIntoView({behavior:"smooth"}));slot.appendChild(open)}
+   }
+   p.appendChild(slot);continue;
+  }
+  if(installed){
+   const x=document.createElement("div");x.className="present";x.textContent="Установлен на корабле";slot.appendChild(x);
+   addNumber(slot,"Вес",installed.raw,0x0E,"u32",0,1000000);addNumber(slot,"Цена",installed.raw,0x13,"u32",0,4000000000);addNumber(slot,"Состояние, %",installed.raw,0x1D,"f32",0,1000);
+   const actions=document.createElement("div");actions.className="inline-actions";const move=document.createElement("button");move.className="secondary";move.textContent="Снять в трюм";move.addEventListener("click",()=>{installed.raw[0x1C]=0;renderAll();setStatus(`${info.name} перемещён в трюм.`,"ok")});actions.appendChild(move);
+   const add=document.createElement("button");add.className="secondary";add.textContent="Добавить ещё в трюм";add.addEventListener("click",()=>{model.artifacts.push(makeArtifact(t,false));renderAll();setStatus(`Добавлена дополнительная копия: ${info.name}.`,"ok")});actions.appendChild(add);slot.appendChild(actions);
+  }else if(cargo.length){
+   const x=document.createElement("div");x.className="empty";x.textContent=`В трюме: ${cargo.length}. На корабле не установлен.`;slot.appendChild(x);const first=cargo[0];addNumber(slot,"Вес первой копии",first.raw,0x0E,"u32",0,1000000);addNumber(slot,"Цена первой копии",first.raw,0x13,"u32",0,4000000000);
+   const b=document.createElement("button");b.textContent="Установить из трюма";b.addEventListener("click",()=>{first.raw[0x1C]=1;renderAll();setStatus(`${info.name} установлен.`,"ok")});slot.appendChild(b);
+  }else{
+   const x=document.createElement("div");x.className="empty";x.textContent="Артефакт отсутствует";slot.appendChild(x);const b=document.createElement("button");b.textContent="Добавить на корабль";b.addEventListener("click",()=>{model.artifacts.push(makeArtifact(t,true));renderAll();setStatus(`${info.name} добавлен и установлен.`,"ok")});slot.appendChild(b);
+  }
+  p.appendChild(slot);
+ }
+}
+
+function renderCargo(){
+ const p=document.getElementById("cargoFields");p.replaceChildren();let count=0;
+ for(const r of model.records.filter(x=>!recordInstalled(x))){
+  count++;const t=recordType(r),box=itemBox(p,equipmentTitle(r),`оборудование ${count}`);renderEquipmentFields(box,r,isWeapon(t));
+  const actions=document.createElement("div");actions.className="inline-actions";
+  if(isWeapon(t)){
+   for(let s=0;s<5;s++)if(!model.records.some(x=>recordInstalled(x)&&isWeapon(recordType(x))&&recordSlot(x)===s)){const b=document.createElement("button");b.className="secondary";b.textContent=`Установить в слот ${s+1}`;b.addEventListener("click",()=>{r.raw[0x1C]=1;r.raw[0x22]=s;renderAll();setStatus(`${typeName(t)} установлено в слот ${s+1}.`,"ok")});actions.appendChild(b)}
+  }else if(t!==0x19&&!model.records.some(x=>recordInstalled(x)&&recordType(x)===t)){
+   const b=document.createElement("button");b.className="secondary";b.textContent="Установить на корабль";b.addEventListener("click",()=>{r.raw[0x1C]=1;renderAll();setStatus(`${typeName(t)} установлено.`,"ok")});actions.appendChild(b);
+  }
+  box.appendChild(actions);
+ }
+ for(const a of model.artifacts.filter(x=>!artifactInstalled(x))){
+  count++;const detail=renderArtifactRecord(p,a,`артефакт в трюме`);detail.id=`artifact-detail-${artifactId(a)}`;
+  const info=ARTIFACT_INFO[artifactType(a)],actions=document.createElement("div");actions.className="inline-actions";
+  if(info.installed&&!model.artifacts.some(x=>artifactType(x)===artifactType(a)&&artifactInstalled(x))){const b=document.createElement("button");b.textContent="Установить на корабль";b.addEventListener("click",()=>{a.raw[0x1C]=1;renderAll();setStatus(`${info.name} установлен.`,"ok")});actions.appendChild(b)}
+  if(SPECIAL_CARGO_ARTIFACTS.has(artifactType(a))){const del=document.createElement("button");del.className="danger";del.textContent="Удалить специальный предмет";del.addEventListener("click",()=>{model.artifacts=model.artifacts.filter(x=>x!==a);renderAll();setStatus(`${info.name} удалён из сейва.`,"warn")});actions.appendChild(del)}
+  detail.appendChild(actions);
+ }
+ document.getElementById("cargoEmpty").textContent=count?"":"Трюм пуст.";
+}
+
+function renderCharacter(){
+ const p=document.getElementById("characterFields");p.replaceChildren();
+ addNumber(p,"Деньги",model.prefix,model.moneyOffset,"u32",0,4000000000);
+ addSelect(p,"Раса персонажа",manufacturerOptions().slice(0,5),model.prefix[model.raceOffset],v=>{model.prefix[model.raceOffset]=v});
+ dateInput=addText(p,"Дата",counterToDateText(Number(model.strings[3])),"ДД.ММ.ГГГГ");
+ const h1=document.createElement("h3");h1.textContent="Навыки пилота";p.appendChild(h1);
+ for(let i=0;i<6;i++)addNumber(p,SKILL_NAMES[i],model.suffix,model.skillsRel+i,"u8",0,5);
+ const h2=document.createElement("h3");h2.textContent="Очки прогресса";p.appendChild(h2);
+ addNumber(p,"Военные очки",model.suffix,model.militaryRel,"u16",0,65535);
+ addNumber(p,"Очки исследования клисан",model.suffix,model.researchRel,"u16",0,65535);
+ addNumber(p,"Свободный опыт",model.suffix,model.experienceRel,"u16",0,65535);
+ document.getElementById("characterFacts").textContent=`Имя: ${model.strings[5]}\nНазвание сейва: ${model.strings[2]}\nМодель корабля: ${model.shipModel}\nСырой счётчик даты: ${model.strings[3]}\nНаграды: ${model.awards.length?model.awards.map(x=>x===9?"Гвардейский вымпел":x===10?"Орден Достоинства":`ID ${x}`).join(", "):"нет"}`;
+}
+
+function renderAll(){
+ if(!model)return;bindings=[];renderCharacter();renderSystemSlots();renderWeaponSlots();renderArtifactSlots();renderCargo();
+ document.getElementById("technicalFacts").textContent=
+  `Версия редактора: ${EDITOR_VERSION}\nФормат: ${model.strings[0]} ${model.strings[1]}\nКлюч: 0x${model.key.toString(16).toUpperCase().padStart(8,"0")}\n`+
+  `Исходный расшифрованный блок: ${model.originalPayloadLength} байт\nОбычных предметов игрока: ${model.records.length}\nАртефактов: ${model.artifacts.length}\n`+
+  `Исправлено записей со служебным мусором при открытии: ${model.repairedReservedRecords}\n`+
+  `Найдено реальных шаблонов оборудования: ${model.templates.exact.size}\nСледующий ID предмета: ${model.nextId}`;
+ document.getElementById("editor").hidden=false;document.getElementById("downloadButton").disabled=false;document.getElementById("normalizeButton").disabled=false;refreshSummary();
+}
+
+function validate(){
+ for(const b of bindings)writeValue(b);dateTextToCounter(dateInput.value);
+ const slots=new Set(),systemTypes=new Set();
+ for(const r of model.records){
+  const t=recordType(r);
+  if(recordInstalled(r)&&isWeapon(t)){const s=recordSlot(r);if(s>4)throw new Error(`${typeName(t)} имеет неверный слот ${s+1}`);if(slots.has(s))throw new Error(`В оружейном слоте ${s+1} находятся два предмета`);slots.add(s)}
+  if(recordInstalled(r)&&!isWeapon(t)){if(systemTypes.has(t))throw new Error(`На корабле установлены два предмета типа «${typeName(t)}»`);systemTypes.add(t)}
+  if(isWeapon(t)&&r.raw[0x26]>r.raw[0x27]&&t!==0x25)throw new Error(`${typeName(t)}: минимум больше максимума`);
+  if(t===0x1A&&getU16(r.raw,0x24)>r.raw[0x26])throw new Error("В баке топлива больше вместимости");
+ }
+ const installedArts=new Set();
+ for(const a of model.artifacts){
+  const t=artifactType(a);if(!isArtifact(t))throw new Error(`Неизвестный артефакт 0x${t.toString(16)}`);
+  if(artifactInstalled(a)){if(installedArts.has(t))throw new Error(`Дважды установлен артефакт «${ARTIFACT_INFO[t].name}»`);installedArts.add(t)}
+ }
+}
+
+function refreshSummary(){
+ if(!model)return;
+ try{
+  validate();const hull=model.records.find(r=>recordInstalled(r)&&recordType(r)===0x19);if(!hull)throw new Error("Не найден корпус");
+  const capacity=getU16(hull.raw,0x23);let total=0,used=0,cargo=0;
+  for(const r of model.records){const mass=getU32(r.raw,0x0E);total+=mass;if(r!==hull)used+=mass;if(!recordInstalled(r))cargo++}
+  for(const a of model.artifacts){const mass=getU32(a.raw,0x0E);total+=mass;used+=mass;if(!artifactInstalled(a))cargo++}
+  let negatives=0;for(const el of document.querySelectorAll(".modifier-preview")){const d=modifierDescription(el._record);el.textContent=d.text;el.classList.toggle("negative",d.negative);if(d.negative)negatives++}
+  const weapons=model.records.filter(r=>recordInstalled(r)&&isWeapon(recordType(r))).length,systems=model.records.filter(r=>recordInstalled(r)&&!isWeapon(recordType(r))).length,arts=model.artifacts.filter(artifactInstalled).length;
+  document.getElementById("summary").textContent=`Дата: ${dateInput.value}. Систем: ${systems}, оружия: ${weapons}/5, установленных артефактов: ${arts}, в трюме: ${cargo}. Общая масса: ${total}. Свободное место: ${capacity-used}.${negatives?` Отрицательных модификаций: ${negatives}.`:""}`;
+ }catch(e){document.getElementById("summary").textContent=`Проверьте значения: ${e.message}`}
+}
+
+function setStatus(text,mode=""){const n=document.getElementById("status");n.textContent=text;n.className=`status ${mode}`.trim()}
+function outputName(name){const i=name.toLowerCase().lastIndexOf(".sav");return(i>=0?name.slice(0,i):name)+"_edited_v1.7.2.sav"}
+
+function initUI(){
+ document.getElementById("fileInput").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;sourceFileName=file.name;document.getElementById("fileName").textContent=file.name;setStatus("Чтение, расшифровка, поиск оборудования и артефактов...");
+  try{model=parseSave(new Uint8Array(await file.arrayBuffer()));renderAll();
+   if(model.repairedReservedRecords)setStatus(`Файл открыт. Найдено и автоматически очищено служебных повреждённых записей: ${model.repairedReservedRecords}. Сохраните файл заново.`,"warn");
+   else setStatus(`Файл открыт. CRC32 верна. Оборудование: ${model.records.length}, артефакты: ${model.artifacts.length}.`,"ok")}
+  catch(err){model=null;document.getElementById("editor").hidden=true;document.getElementById("downloadButton").disabled=true;document.getElementById("normalizeButton").disabled=true;setStatus(`Ошибка: ${err.message}. Файл не изменён.`,"bad")}
+ });
+ document.getElementById("normalizeButton").addEventListener("click",()=>{let changed=0;for(const r of model.records)changed+=normalizeNegativeRecord(r);for(const a of model.artifacts){if(artifactType(a)===0x18){const nested=findTranslocatorNested(a.raw);if(nested)for(const r of nested.records)changed+=normalizeNegativeRecord(r)}}renderAll();setStatus(changed?`Исправлено отрицательных характеристик: ${changed}.`:`Отрицательные модификации не найдены.`,changed?"ok":"warn")});
+  document.getElementById("downloadButton").addEventListener("click",()=>{
+  try{
+   validate();const built=buildSave(model),verified=parseSave(built.raw);
+   if(verified.records.length!==model.records.length)throw new Error("Самопроверка количества оборудования не прошла");
+   if(verified.artifacts.length!==model.artifacts.length)throw new Error("Самопроверка количества артефактов не прошла");
+   const blob=new Blob([built.raw],{type:"application/octet-stream"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=outputName(sourceFileName);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   setStatus(`Файл собран и повторно проверен. CRC32: 0x${built.crc.toString(16).toUpperCase().padStart(8,"0")}.`,"ok");
+  }catch(err){setStatus(`Ошибка: ${err.message}. Файл не изменён.`,"bad")}
+ });
+}
+if(typeof document!=="undefined")initUI();
+function setActiveModel(m){model=m}
+if(typeof globalThis!=="undefined")globalThis.SR1Core={setActiveModel,
+ parseSave,buildPlainPayload,buildSave,createInstalledRecord,insertBeforeCargo,makeArtifact,findTranslocatorNested,
+ recordType,recordInstalled,recordSlot,artifactType,artifactInstalled,getGeneration,crc32,cryptPayload,TYPE_LABELS,ARTIFACT_INFO,equipmentReservedClean,clearEquipmentReserved,sanitizeAllEquipment,modifierDescription,normalizeNegativeRecord,copyBaseCharacteristics
+};
+</script>
+</body>
+</html>
